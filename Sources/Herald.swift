@@ -144,8 +144,8 @@ struct Herald: View {
     var body: some View {
         Canvas { context, size in
             var g = context
-            let scale = min(size.width / 336, size.height / 248)
-            g.translateBy(x: (size.width-336*scale)/2, y: (size.height-248*scale)/2)
+            let scale = min(size.width / Gait.drawingWidth, size.height / 248)
+            g.translateBy(x: (size.width-Gait.drawingWidth*scale)/2, y: (size.height-248*scale)/2)
             g.scaleBy(x: scale, y: scale)
             draw(Pen(ctx: g))
         }.accessibilityHidden(true)
@@ -166,11 +166,15 @@ struct Herald: View {
         let cx = 153.0, cy = 167 - bounce + puff*1.6
         let hx = cx + 48*side + 2.8*sin(step), hy = 87 - bounce + 4*puff
         for sign in [1.0, -1.0] {
-            let stride = walking ? sign * 24*cos(step) : sign * 4*side
-            let lift = walking ? max(0,sign*sin(step))*15 : 0
-            let leg = stage.at(cx + sign*(6*side + 17*front),197 + sign*2*side,
-                               mirror: sign < 0 && front > 0.75 ? -1 : 1)
-            leg.foot(stride: stride, lift: lift, facing: side, far: sign == 1)
+            let foot = Gait.foot(frame: walking ? frame : 0, far: sign == 1)
+            // Pivot with one short step per foot. Start from the last march contact.
+            let pivot = min(1, max(0, (Double(frame-12) - (sign < 0 ? 3 : 0)) / 4))
+            let ankleX = walking ? sign*6 + foot.offset : sign*(30 - 13*pivot)
+            let hipX = sign*(6*side + 17*front)
+            let lift = walking ? foot.lift : 8*sin(.pi*pivot)
+            let mirror = sign < 0 && front > 0.75 ? -1.0 : 1.0
+            let leg = stage.at(cx + hipX,197 + sign*2*side, mirror: mirror)
+            leg.foot(stride: (ankleX-hipX)*mirror, lift: lift, facing: side, far: sign == 1)
         }
         let body = stage.at(cx, cy)
         let farSpan = -27*side + 28*front

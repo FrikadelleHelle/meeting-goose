@@ -138,7 +138,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             window.orderOut(nil)
             parade = performance
             entrance = Task { [weak self] in
-                do { try await Task.sleep(for: .seconds(Parade.duration)) } catch { return }
+                do { try await Task.sleep(for: .seconds(ParadeTrack.duration)) } catch { return }
                 self?.parade?.orderOut(nil)
                 self?.parade = nil
                 self?.showButtons()
@@ -206,13 +206,13 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             precondition(parade?.isVisible == true && parade?.ignoresMouseEvents == true)
             precondition(parade?.isOpaque == false && parade?.hasShadow == false)
             precondition(poster?.isVisible == false)
-            let firstToot = Parade.tootTimes[0] + 0.09
+            let firstToot = ParadeTrack.tootTimes[0] + 0.09
             try? await Task.sleep(for: .seconds(firstToot))
             let layer = parade?.contentView?.layer?.sublayers?.first?.presentation()
             precondition(layer != nil && abs(layer!.position.x - parade!.frame.width / 2) < 2)
             let cell = layer!.contentsRect
             precondition((22...27).contains { Parade.rect($0) == cell })
-            try? await Task.sleep(for: .seconds(Parade.duration - firstToot + 0.2))
+            try? await Task.sleep(for: .seconds(ParadeTrack.duration - firstToot + 0.2))
         }
         precondition(parade == nil && poster?.isVisible == true && isPreview)
         precondition(poster?.isOpaque == false && poster?.hasShadow == false)

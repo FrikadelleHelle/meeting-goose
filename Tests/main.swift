@@ -36,3 +36,24 @@ for text in ["https://example.invalid", "https://meet.google.com/", "https://mee
     precondition(MeetLink.find(url: nil, location: nil, notes: text) == nil)
 }
 print("Meet room detection, field precedence, HTML invitations, and unrelated links passed.")
+
+for stage in [CGSize(width: 580, height: 300), CGSize(width: 1280, height: 800),
+              CGSize(width: 3440, height: 1440), CGSize(width: 900, height: 1200)] {
+    let track = ParadeTrack(stage: stage)
+    let scale = track.width / Gait.drawingWidth
+    precondition(track.centers.first! + track.width / 2 <= 0.00001)
+    precondition(track.centers[track.walkFrames] == stage.width/2)
+    for far in [false, true] {
+        let feet = track.poses.prefix(track.walkFrames).map { Gait.foot(frame: $0, far: far) }
+        for i in 1..<feet.count {
+            let from = track.centers[i-1] + feet[i-1].offset * scale
+            let to = track.centers[i] + feet[i].offset * scale
+            if feet[i-1].lift == 0 && feet[i].lift == 0 {
+                precondition(abs(to-from) < 0.00001, "The planted foot slid across the desktop")
+            } else {
+                precondition(to > from, "The airborne foot stepped backward")
+            }
+        }
+    }
+}
+print("Both planted feet hold still through each stride across four display shapes.")

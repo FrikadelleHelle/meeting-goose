@@ -13,12 +13,6 @@ final class ParadeWindow: NSWindow {
 enum Parade {
     static let columns = 6, rows = 6
     static let cell = CGSize(width: 840, height: 620)
-    static let fps = 16.0
-    static let march = Array(repeating: Array(0..<12), count: 3).flatMap { $0 }
-    static let poses = march + Array(12..<36) + [35, 35, 35]
-    static let duration = Double(poses.count) / fps
-    static let tootTimes = [22, 30].map { Double(poses.firstIndex(of: $0)!) / fps }
-
     static func rect(_ frame: Int) -> CGRect {
         CGRect(x: CGFloat(frame % columns) / CGFloat(columns),
                y: CGFloat(frame / columns) / CGFloat(rows),
@@ -46,18 +40,22 @@ enum Parade {
         window.contentView = scene
         let goose = CALayer()
         let size = screen.frame.size
-        let width = min(size.width * 1.10, size.height * 1.35)
+        let track = ParadeTrack(stage: size)
+        let width = track.width
+        let duration = ParadeTrack.duration
         goose.bounds.size = CGSize(width: width, height: width * cell.height / cell.width)
         goose.contents = image
-        goose.contentsRect = rect(poses.last!)
+        goose.contentsRect = rect(track.poses.last!)
         goose.magnificationFilter = .linear
         let travel = CAKeyframeAnimation(keyPath: "position.x")
-        travel.values = [-width * 0.48, size.width * 0.5, size.width * 0.5]
-        travel.keyTimes = [0, NSNumber(value: Double(march.count)/Double(poses.count)), 1]
+        let ticks = track.times.map { NSNumber(value: $0/duration) }
+        travel.values = track.centers.map { NSNumber(value: $0) }
+        travel.keyTimes = ticks
+        travel.calculationMode = .discrete
         travel.duration = duration
         let action = CAKeyframeAnimation(keyPath: "contentsRect")
-        action.values = poses.map { NSValue(rect: rect($0)) }
-        action.keyTimes = poses.indices.map { NSNumber(value: Double($0)/Double(poses.count)) }
+        action.values = track.poses.map { NSValue(rect: rect($0)) }
+        action.keyTimes = ticks
         action.calculationMode = .discrete
         action.duration = duration
         let fade = CAKeyframeAnimation(keyPath: "opacity")

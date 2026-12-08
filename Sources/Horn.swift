@@ -5,12 +5,12 @@ import AVFoundation
 func writeHorn(to url: URL) throws {
     let rate = 22050.0
     let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
-    let length = AVAudioFrameCount(ceil(Parade.duration * rate))
+    let length = AVAudioFrameCount(ceil(ParadeTrack.duration * rate))
     let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: length)!
     buffer.frameLength = length
     let samples = buffer.floatChannelData![0]
     samples.initialize(repeating: 0, count: Int(length))
-    for (index, onset) in Parade.tootTimes.enumerated() {
+    for (index, onset) in ParadeTrack.tootTimes.enumerated() {
         let frequency = index == 0 ? 349.23 : 466.16
         let duration = index == 0 ? 0.19 : 0.30
         var phase = 0.0

@@ -33,14 +33,14 @@ EventKit supplies the calendar data on your Mac. macOS calls its permission “F
 
 ## Sprite sheet
 
-The [transparent sprite sheet](Artwork/goose-parade.png) has 36 cells, each 840 × 620 pixels, in six columns and six rows. Read left to right, then top to bottom. Frames 0–11 form one walking cycle, 12–19 turn the goose toward the viewer, and 20–35 show the two horn blasts. The Swift build draws the poses and synthesizes both brass notes. Core Animation plays the entrance at 16 poses per second.
+The [transparent sprite sheet](Artwork/goose-parade.png) has 36 cells, each 840 × 620 pixels, in six columns and six rows. Read left to right, then top to bottom. Frames 0–11 form one walking cycle, 12–19 turn the goose toward the viewer, and 20–35 show the two horn blasts. The Swift build draws the poses and synthesizes both brass notes. Each planted foot stays in place as the body advances. The step count adapts to the display width.
 
 ## Check the build
 
 After building, run these checks from the repository directory. The window check plays the goose’s entrance, shows the buttons, and exercises snooze and dismissal with fictional meetings. Neither check needs calendar permission.
 
 ```sh
-xcrun swiftc Sources/Schedule.swift Sources/MeetLink.swift Tests/main.swift -o .build/schedule-check
+xcrun swiftc Sources/Schedule.swift Sources/MeetLink.swift Sources/March.swift Tests/main.swift -o .build/schedule-check
 .build/schedule-check
 ".build/Meeting Goose.app/Contents/MacOS/MeetingGoose" --smoke-test
 ```
