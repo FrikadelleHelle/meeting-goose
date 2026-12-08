@@ -1,8 +1,8 @@
 # Meeting Goose
 
-A goose in a party hat takes over your screen when a meeting starts. It has a brass trumpet, a calendar, and exactly one job.
+One minute before a meeting starts, a giant goose in a party hat flies across your desktop. Two buttons land where you can reach them.
 
-![Meeting Goose announcing a fictional pond council meeting](Artwork/preview.png)
+![Twelve transparent animation frames of the goose flying with its brass trumpet](Artwork/goose-flight.png)
 
 ## Run it
 
@@ -21,17 +21,22 @@ Keep the app running for alerts. To start it when you sign in, add Meeting Goose
 
 ## When it honks
 
-- At the start of a timed event, an illustrated poster fills the display under your pointer. Press Return, Escape, or **Got it, goose** to dismiss it. The poster also clears after a minute.
-- Simultaneous events get their own cards. Dismissing one shows the next.
+- The goose enters from the left on the display under your pointer. You can click through it while it flies. After 2.4 seconds the goose exits, leaving two large buttons over your desktop.
+- The yellow button shows the meeting title and start time. Click it, press Return, or press Escape to dismiss. The pink button snoozes the alert for one minute while the event is in progress. The buttons clear after a minute if left alone.
+- Simultaneous events are queued. Dismissing one shows the next.
 - All-day, free, canceled, and personally declined events are skipped. A timed event can trigger an alert even if it has no other guests.
 - If the Mac wakes within two minutes of an event starting, you still get the alert while the event is in progress.
-- Reduce Motion gives you a still poster. The trumpet is silent.
+- Reduce Motion skips the flight and shows the buttons immediately. The trumpet is silent.
 
 EventKit supplies the calendar data on your Mac. macOS calls its permission “Full Access.” Meeting Goose uses it to read events. Titles stay in memory. To suppress repeat alerts on restart, it stores a hash of each recent event identifier and start time alongside its timestamp in local preferences. The app has no network client or analytics.
 
+## Sprite sheet
+
+The transparent PNG contains 12 frames in four columns and three rows. Each cell is 1200 × 720 pixels. Read left to right, then top to bottom. The build renders the sheet from the Swift drawing and bundles it into the app. Core Animation selects frames from the sheet while moving the goose across the screen.
+
 ## Check the build
 
-After building, run these checks from the repository directory. The window check briefly opens and dismisses a real poster with fictional meetings. Neither check needs calendar permission.
+After building, run these checks from the repository directory. The window check flies the goose across your screen, shows the buttons, and exercises snooze and dismissal with fictional meetings. Neither check needs calendar permission.
 
 ```sh
 xcrun swiftc Sources/Schedule.swift Tests/main.swift -o .build/schedule-check

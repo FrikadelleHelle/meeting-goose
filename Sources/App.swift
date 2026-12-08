@@ -21,9 +21,11 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var isPreview = false
     private var previousApp: NSRunningApplication?
     private var expiry: Timer?
+    private var flight: NSWindow?
+    private var entrance: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        if CommandLine.arguments.contains("--smoke-test") { smokeTest(); return }
+        if CommandLine.arguments.contains("--smoke-test") { Task { await smokeTest() }; return }
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.image = NSImage(systemSymbolName: "bird.fill", accessibilityDescription: "Meeting Goose")
         status.button?.toolTip = "Meeting Goose"
@@ -88,32 +90,64 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func deliver(_ meetings: [Meeting]) {
         guard !meetings.isEmpty else { return }
+        let shouldFly = isPreview || queue.isEmpty
         if isPreview { queue.removeAll() }
         isPreview = false
         queue += meetings
-        present()
+        present(animate: shouldFly)
     }
 
-    private func present() {
+    private func present(animate: Bool = true) {
         guard let meeting = queue.first,
               let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return }
+        endFlight()
         let window: PosterWindow
         if let poster { window = poster }
         else {
             previousApp = NSWorkspace.shared.frontmostApplication
-            window = PosterWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window = PosterWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
             window.level = .popUpMenu
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            window.isOpaque = false
+            window.hasShadow = false
+            window.backgroundColor = .clear
             window.isReleasedWhenClosed = false
             window.animationBehavior = .none
             window.escape = { [weak self] in self?.advance() }
             poster = window
         }
-        window.contentView = NSHostingView(rootView: LivePoster(meeting: meeting, preview: isPreview, remaining: queue.count - 1, dismiss: { [weak self] in self?.advance() }))
-        window.setFrame(screen.frame, display: true)
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        let buttons = MeetingButtons(meeting: meeting, preview: isPreview, remaining: queue.count - 1,
+                                     dismiss: { [weak self] in self?.advance() },
+                                     snooze: { [weak self] in self?.snooze() })
+        let host = NSHostingView(rootView: buttons)
+        window.contentView = host
+        let area = screen.visibleFrame
+        let width = min(area.width - 16, 740)
+        window.setFrame(CGRect(x: area.midX - width / 2, y: area.midY - 79, width: width, height: 158), display: true)
         expiry?.invalidate()
+        if animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+           let flying = Flight.fly(on: screen) {
+            window.orderOut(nil)
+            flight = flying
+            entrance = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(Flight.duration)) } catch { return }
+                self?.flight?.orderOut(nil)
+                self?.flight = nil
+                self?.showButtons()
+            }
+        } else { showButtons() }
+    }
+
+    private func endFlight() {
+        entrance?.cancel()
+        entrance = nil
+        flight?.orderOut(nil)
+        flight = nil
+    }
+
+    private func showButtons() {
+        NSApp.activate(ignoringOtherApps: true)
+        poster?.makeKeyAndOrderFront(nil)
         let timeout = Timer(timeInterval: 60, repeats: false) { [weak self] _ in
             Task { @MainActor in self?.advance() }
         }
@@ -121,11 +155,23 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         expiry = timeout
     }
 
+    private func snooze(seconds: TimeInterval = 60) {
+        guard let meeting = queue.first else { return }
+        let demo = isPreview
+        advance()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard let self, demo || meeting.end > Date() else { return }
+            if demo { self.preview() } else { self.deliver([meeting]) }
+        }
+    }
+
     private func advance() {
+        endFlight()
         expiry?.invalidate()
         guard !queue.isEmpty else { return }
         queue.removeFirst()
-        if !queue.isEmpty { present(); return }
+        if !queue.isEmpty { present(animate: false); return }
         poster?.orderOut(nil)
         poster = nil
         isPreview = false
@@ -136,20 +182,31 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // Exercise the real window and dismissal paths without opening the calendar.
-    private func smokeTest() {
+    private func smokeTest() async {
         preview()
-        precondition(poster?.isVisible == true && isPreview)
+        let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if motion {
+            precondition(flight?.isVisible == true && flight?.ignoresMouseEvents == true)
+            precondition(flight?.isOpaque == false && flight?.hasShadow == false)
+            precondition(poster?.isVisible == false)
+            try? await Task.sleep(for: .seconds(Flight.duration + 0.2))
+        }
+        precondition(flight == nil && poster?.isVisible == true && isPreview)
+        precondition(poster?.isOpaque == false && poster?.hasShadow == false)
         let now = Date()
         let events = ["First", "Second"].map {
             Meeting(id: $0, title: $0, start: now, end: now.addingTimeInterval(60))
         }
         deliver(Schedule(events, now: now, delivered: [:]).due)
         precondition(queue == events && !isPreview)
+        snooze(seconds: 0.1)
+        precondition(queue == [events[1]] && poster?.isVisible == true)
+        try? await Task.sleep(for: .seconds(0.25))
+        precondition(queue == [events[1], events[0]])
         poster?.cancelOperation(nil)
-        precondition(queue.count == 1 && poster?.isVisible == true)
         poster?.cancelOperation(nil)
-        precondition(queue.isEmpty && poster == nil)
-        print("Preview, scheduled delivery, simultaneous meetings and dismissal passed.")
+        precondition(queue.isEmpty && poster == nil && flight == nil)
+        print("Transparent entrance, two-button handoff, snooze, simultaneous meetings and dismissal passed.")
         NSApp.terminate(nil)
     }
 }

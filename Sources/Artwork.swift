@@ -27,6 +27,7 @@ private func star(_ center: CGPoint, tips: Int, outer: CGFloat, inner: CGFloat) 
 
 // A little marching goose drawn in a 400 by 240 print block.
 struct Herald: View {
+    var phase: Double = 0
     var body: some View {
         Canvas { ctx, size in
             let scale = min(size.width / 400, size.height / 240)
@@ -48,9 +49,19 @@ struct Herald: View {
                 p.addLines(points)
                 ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
             }
+            let neutral = ctx
+            func pivot(_ x: CGFloat, _ y: CGFloat, _ degrees: Double) {
+                ctx.translateBy(x: x, y: y)
+                ctx.rotate(by: .degrees(degrees))
+                ctx.translateBy(x: -x, y: -y)
+            }
+            pivot(192, 166, 15 * sin(phase))
             // Spats and webbed feet, one jauntily in the air.
             paint(polygon([point(189,164),point(202,167),point(189,193),point(169,199),point(171,209),point(143,203),point(147,197),point(139,192),point(163,186),point(178,184)]), Ink.orange)
+            ctx = neutral
+            pivot(225, 166, -16 * sin(phase))
             paint(polygon([point(220,162),point(231,162),point(233,196),point(258,202),point(265,210),point(253,210),point(256,216),point(221,210),point(218,203)]), Ink.orange)
+            ctx = neutral
             // Tail, body, long neck, and head form one silhouette.
             shape(Ink.cream) { p in
                 p.move(to: point(80,115))
@@ -67,6 +78,7 @@ struct Herald: View {
                 p.addLine(to: point(106,141)); p.addQuadCurve(to: point(75,128), control: point(87,136))
                 p.addLine(to: point(98,130)); p.addLine(to: point(80,115))
             }
+            pivot(194, 143, 49 * sin(phase))
             // The wing feathers have a scalloped, woodcut edge.
             shape(Ink.cream) { p in
                 p.move(to: point(200,143))
@@ -79,6 +91,7 @@ struct Herald: View {
             }
             line([point(146,127),point(170,140)])
             line([point(132,127),point(152,140)], Ink.night, 2)
+            ctx = neutral
             paint(polygon([point(241,107),point(255,113),point(258,122),point(237,116)]), Ink.orange)
             paint(polygon([point(240,110),point(214,104),point(218,113),point(205,116),point(235,120)]), Ink.orange)
             // Striped party hat.
@@ -86,7 +99,7 @@ struct Herald: View {
             line([point(234,31),point(248,24)], Ink.night, 3)
             line([point(233,44),point(255,34)], Ink.night, 3)
             paint(Path(ellipseIn: CGRect(x: 229,y: 2,width: 13,height: 13)), Ink.yellow, 3)
-            ctx.fill(Path(ellipseIn: CGRect(x: 265,y: 61,width: 6,height: 8)), with: .color(Ink.night))
+            ctx.fill(Path(ellipseIn: CGRect(x: 265,y: 62,width: 6,height: cos(phase) < -0.9 ? 2 : 8)), with: .color(Ink.night))
             line([point(261,57),point(268,54)], Ink.night, 2)
             paint(polygon([point(280,68),point(301,75),point(283,81),point(273,77)]), Ink.orange)
             // An antique brass speaking trumpet.
@@ -100,44 +113,6 @@ struct Herald: View {
             line([point(360,37),point(370,26)], Ink.cream, 4)
             line([point(366,47),point(382,41)], Ink.cream, 4)
             line([point(370,58),point(383,59)], Ink.cream, 4)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-struct Broadside: View {
-    var elapsed: Double
-    var body: some View {
-        Canvas { ctx, size in
-            let center = CGPoint(x: size.width * 0.5, y: size.height * 0.32)
-            let reach = hypot(size.width, size.height)
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Ink.blue))
-            for i in 0..<38 {
-                let a = Double(i) * 2 * .pi / 38
-                let b = a + 0.065
-                let wedge = polygon([center,
-                    CGPoint(x: center.x + cos(a) * reach, y: center.y + sin(a) * reach),
-                    CGPoint(x: center.x + cos(b) * reach, y: center.y + sin(b) * reach)])
-                ctx.fill(wedge, with: .color(.white.opacity(0.055)))
-            }
-            let colors = [Ink.yellow, Ink.pink, Ink.orange, Ink.cream]
-            for i in 0..<68 {
-                let x = Double((i * 193 + 31) % 997) / 997 * size.width
-                let y = Double((i * 277 + 59) % 991) / 991 * size.height
-                let t = min(1, max(0, elapsed / (0.65 + Double(i % 11) * 0.08)))
-                let travel = 1 - pow(1 - t, 3)
-                var g = ctx
-                g.translateBy(x: center.x + (x - center.x) * travel, y: center.y + (y - center.y) * travel)
-                g.rotate(by: .degrees(Double(i * 19) + travel * 125))
-                let bit: Path
-                switch i % 4 {
-                case 0: bit = star(.zero, tips: 4, outer: 10, inner: 3)
-                case 1: bit = Path(roundedRect: CGRect(x: -3,y: -8,width: 6,height: 16), cornerRadius: 2)
-                case 2: bit = Path(ellipseIn: CGRect(x: -3,y: -3,width: 6,height: 6))
-                default: bit = polygon([.zero, CGPoint(x: 8,y: 3), CGPoint(x: 1,y: 9)])
-                }
-                g.fill(bit, with: .color(colors[i % colors.count]))
-            }
         }
         .accessibilityHidden(true)
     }

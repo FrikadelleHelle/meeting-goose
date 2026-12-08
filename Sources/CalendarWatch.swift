@@ -24,7 +24,7 @@ final class CalendarWatch: ObservableObject {
         if access == .denied || access == .restricted {
             return "Allow Meeting Goose in System Settings under Privacy & Security → Calendars."
         }
-        return "Give the goose access to Apple Calendar and it will announce each meeting the moment it starts."
+        return "Give the goose access to Apple Calendar and it will announce each meeting one minute before it starts."
     }
 
     func start() {
@@ -74,6 +74,7 @@ final class CalendarWatch: ObservableObject {
                 for event in schedule.due { history[event.occurrenceKey] = event.start.timeIntervalSince1970 }
             }
             if !history.isEmpty || defaults.object(forKey: historyKey) != nil { defaults.set(history, forKey: historyKey) }
+            if let alertDate = schedule.nextAlertDate { wake = min(wake, alertDate) }
             if let next { wake = min(wake, next.start) }
             if !schedule.due.isEmpty { onMeetings(schedule.due) }
         } else { next = nil }

@@ -22,81 +22,52 @@ struct TicketButton: ButtonStyle {
     }
 }
 
-struct AlertPoster: View {
+struct MeetingButtons: View {
     let meeting: Meeting
     let preview: Bool
     let remaining: Int
-    let elapsed: Double
     let dismiss: () -> Void
+    let snooze: () -> Void
 
     var body: some View {
-        GeometryReader { geo in
-            let h = geo.size.height
-            let w = geo.size.width
-            let unit = min(1.28, h / 740, w / 660)
-            ZStack {
-                Broadside(elapsed: elapsed)
-                VStack(spacing: 0) {
-                    HStack {
-                        LabelType("Meeting Goose")
-                        Spacer()
-                        LabelType(preview ? "Dress rehearsal" : "Meeting alert")
-                    }
-                    .foregroundStyle(Ink.cream).padding(.horizontal, 5)
-                    Rectangle().fill(Ink.cream.opacity(0.55)).frame(height: 1).padding(.top, 10)
-                    Spacer(minLength: 4)
-                    GooseMedallion()
-                        .frame(width: 350 * unit, height: 194 * unit)
-                        .rotationEffect(.degrees(sin(elapsed * 12) * max(0, 1 - elapsed) * 5))
-                    Text("Honk!")
-                        .font(.custom("Georgia-BoldItalic", fixedSize: 136 * unit))
-                        .tracking(-9 * unit)
-                        .foregroundStyle(Ink.cream).shadow(color: Ink.night, radius: 0, x: 4, y: 6)
-                        .padding(.top, -24 * unit)
-                    VStack(spacing: 13 * unit) {
-                        LabelType("Your meeting has started")
-                        Text(meeting.title)
-                            .font(.custom("Georgia-Bold", fixedSize: 34 * unit))
-                            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.52)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if !preview {
-                            Text(meeting.start.formatted(date: .omitted, time: .shortened) + " – " + meeting.end.formatted(date: .omitted, time: .shortened))
-                                .font(.system(size: 15, weight: .medium, design: .monospaced))
-                        }
-                        Button(remaining > 0 ? "Next meeting (\(remaining))  →" : "Got it, goose") { dismiss() }
-                            .buttonStyle(TicketButton(dark: true)).keyboardShortcut(.defaultAction)
-                    }
-                    .foregroundStyle(Ink.night)
-                    .padding(.horizontal, 28 * unit).padding(.vertical, 23 * unit)
-                    .frame(maxWidth: min(w - 64, 565 * unit))
-                    .background {
-                        RoundedRectangle(cornerRadius: 8).fill(Ink.night).offset(x: 5, y: 6)
-                        RoundedRectangle(cornerRadius: 8).fill(Ink.cream)
-                    }
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.night, lineWidth: 3))
-                    Spacer(minLength: 8)
-                    Text("esc to dismiss").font(.system(size: 12, design: .monospaced)).foregroundStyle(Ink.cream)
-                }.padding(max(16, 29 * unit))
+        HStack(spacing: 12) {
+            Button(action: dismiss) {
+                VStack(alignment: .leading, spacing: 5) {
+                    LabelType((preview ? "Rehearsal · " : "") + "Meeting at " + meeting.start.formatted(date: .omitted, time: .shortened))
+                    Text(meeting.title)
+                        .font(.custom("Georgia-BoldItalic", fixedSize: 32))
+                        .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.65)
+                    Text(remaining > 0 ? "Next meeting (\(remaining))  →" : "Got it, goose  ↵")
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                }
+                .padding(.horizontal, 22)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
+            .buttonStyle(FlightButton(color: Ink.yellow))
+            .keyboardShortcut(.defaultAction)
+            Button(action: snooze) {
+                VStack(spacing: 5) {
+                    Image(systemName: "clock.arrow.circlepath").font(.system(size: 25, weight: .bold))
+                    Text("Snooze").font(.custom("Georgia-BoldItalic", fixedSize: 25))
+                    Text("1 minute").font(.system(size: 15, weight: .bold, design: .rounded))
+                }.frame(width: 145).frame(maxHeight: .infinity)
+            }
+            .buttonStyle(FlightButton(color: Ink.pink))
         }
-        .ignoresSafeArea()
+        .padding(4)
     }
 }
 
-struct LivePoster: View {
-    let meeting: Meeting
-    let preview: Bool
-    let remaining: Int
-    let dismiss: () -> Void
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @State private var start = Date()
-    var body: some View {
-        // The schedule runs out after the burst. The waiting poster has no frame loop.
-        let frames = reduceMotion ? [start] : (0...48).map { start.addingTimeInterval(Double($0) / 30) }
-        TimelineView(.explicit(frames)) { frame in
-            AlertPoster(meeting: meeting, preview: preview, remaining: remaining,
-                        elapsed: reduceMotion ? 2 : frame.date.timeIntervalSince(start), dismiss: dismiss)
-        }
+private struct FlightButton: ButtonStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22)
+        configuration.label
+            .foregroundStyle(Ink.night)
+            .background(shape.fill(color))
+            .overlay(shape.strokeBorder(Ink.night, lineWidth: 3))
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
@@ -105,10 +76,7 @@ struct Welcome: View {
     let preview: () -> Void
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                Broadside(elapsed: 2)
-                GooseMedallion().frame(width: 242, height: 151)
-            }.frame(height: 162).accessibilityHidden(true)
+            Herald().frame(width: 242, height: 151).accessibilityHidden(true)
             VStack(spacing: 13) {
                 Text("Meeting Goose").font(.custom("Georgia-BoldItalic", fixedSize: 38))
                 Text(model.message)
@@ -124,6 +92,6 @@ struct Welcome: View {
             }
             .padding(22).frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(Ink.night).background(Ink.cream)
-        }.frame(width: 480, height: 342)
+        }.frame(width: 480, height: 342).background(Ink.cream)
     }
 }

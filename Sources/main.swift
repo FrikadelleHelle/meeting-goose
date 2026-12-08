@@ -25,8 +25,17 @@ func writeArtwork(to directory: String) throws {
             try png(icon, at: folder.appendingPathComponent(name), scale: CGFloat(side * factor) / 512)
         }
     }
-    let view = AlertPoster(meeting: .preview, preview: true, remaining: 0, elapsed: 2, dismiss: {})
-    try png(view.frame(width: 1040, height: 730), at: output.appendingPathComponent("preview.png"))
+    let sheet = VStack(spacing: 0) {
+        ForEach(0..<Flight.rows, id: \.self) { row in
+            HStack(spacing: 0) {
+                ForEach(0..<Flight.columns, id: \.self) { column in
+                    Herald(phase: 2 * .pi * Double(row * Flight.columns + column) / Double(Flight.frames))
+                        .frame(width: Flight.cell.width, height: Flight.cell.height)
+                }
+            }
+        }
+    }
+    try png(sheet, at: output.appendingPathComponent("goose-flight.png"))
 }
 
 let app = NSApplication.shared
