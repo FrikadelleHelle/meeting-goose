@@ -75,6 +75,7 @@ enum Parade {
         goose.add(fade, forKey: "curtain")
         CATransaction.commit()
         window.orderFrontRegardless()
+        CATransaction.flush()
         window.horn?.play()
         return window
     }

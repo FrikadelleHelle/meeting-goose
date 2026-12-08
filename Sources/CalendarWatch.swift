@@ -7,7 +7,9 @@ final class CalendarWatch: ObservableObject {
     private let store = EKEventStore()
     private var timer: Timer?
     private var token: NSObjectProtocol?
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
     private let historyKey = "recentOccurrences"
     @Published private(set) var access = EKEventStore.authorizationStatus(for: .event)
     @Published private(set) var next: Meeting?
@@ -56,11 +58,11 @@ final class CalendarWatch: ObservableObject {
         if current == .fullAccess && access != .fullAccess { store.reset() }
         access = current
         let now = Date()
-        var wake = now.addingTimeInterval(300)
+        let from = now.addingTimeInterval(-Schedule.grace)
+        var events: [Meeting] = []
         if connected {
-            let from = now.addingTimeInterval(-Schedule.grace)
             let predicate = store.predicateForEvents(withStart: from, end: now.addingTimeInterval(86400), calendars: nil)
-            let events = store.events(matching: predicate).compactMap { event -> Meeting? in
+            events = store.events(matching: predicate).compactMap { event -> Meeting? in
                 guard !event.isAllDay, event.status != .canceled, event.availability != .free,
                       event.attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) != true,
                       let start = event.startDate, let end = event.endDate else { return nil }
@@ -68,22 +70,35 @@ final class CalendarWatch: ObservableObject {
                                start: start, end: end,
                                meetURL: MeetLink.find(url: event.url, location: event.location, notes: event.notes))
             }
-            var history = (defaults.dictionary(forKey: historyKey) as? [String: Double] ?? [:])
-                .filter { $0.value >= from.timeIntervalSince1970 }
-            let schedule = Schedule(events, now: now, delivered: history)
-            next = schedule.next
-            if !schedule.due.isEmpty {
-                for event in schedule.due { history[event.occurrenceKey] = event.start.timeIntervalSince1970 }
+        }
+        schedule(events, refreshAt: now.addingTimeInterval(300))
+    }
+
+    // EventKit changes and wake notifications replace this snapshot. At an alert
+    // deadline the timer can show it immediately without another calendar query.
+    func schedule(_ events: [Meeting], refreshAt: Date) {
+        timer?.invalidate()
+        let now = Date()
+        let cutoff = now.addingTimeInterval(-Schedule.grace).timeIntervalSince1970
+        var history = (defaults.dictionary(forKey: historyKey) as? [String: Double] ?? [:])
+            .filter { $0.value >= cutoff }
+        let plan = Schedule(events, now: now, delivered: history)
+        next = plan.next
+        for event in plan.due { history[event.occurrenceKey] = event.start.timeIntervalSince1970 }
+        if !history.isEmpty || defaults.object(forKey: historyKey) != nil { defaults.set(history, forKey: historyKey) }
+        let deadline = [plan.nextAlertDate, next?.start, refreshAt].compactMap { $0 }.min()!
+        let alarm = Timer(fire: deadline, interval: 0, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if deadline >= refreshAt || EKEventStore.authorizationStatus(for: .event) != self.access {
+                    self.refresh()
+                } else {
+                    self.schedule(events, refreshAt: refreshAt)
+                }
             }
-            if !history.isEmpty || defaults.object(forKey: historyKey) != nil { defaults.set(history, forKey: historyKey) }
-            if let alertDate = schedule.nextAlertDate { wake = min(wake, alertDate) }
-            if let next { wake = min(wake, next.start) }
-            if !schedule.due.isEmpty { onMeetings(schedule.due) }
-        } else { next = nil }
-        let alarm = Timer(fire: wake, interval: 0, repeats: false) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
         }
         RunLoop.main.add(alarm, forMode: .common)
         timer = alarm
+        if !plan.due.isEmpty { onMeetings(plan.due) }
     }
 }

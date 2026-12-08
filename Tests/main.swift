@@ -41,7 +41,7 @@ for stage in [CGSize(width: 580, height: 300), CGSize(width: 1280, height: 800),
               CGSize(width: 3440, height: 1440), CGSize(width: 900, height: 1200)] {
     let track = ParadeTrack(stage: stage)
     let scale = track.width / Gait.drawingWidth
-    precondition(track.centers.first! + track.width / 2 <= 0.00001)
+    precondition(track.centers[0] < 0 && track.centers[0] + track.width * 0.27 > 0)
     precondition(track.centers[track.walkFrames] == stage.width/2)
     for far in [false, true] {
         let feet = track.poses.prefix(track.walkFrames).map { Gait.foot(frame: $0, far: far) }

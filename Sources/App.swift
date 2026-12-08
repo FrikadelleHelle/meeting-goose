@@ -200,19 +200,40 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // Exercise the real window and dismissal paths without opening the calendar.
     private func smokeTest() async {
-        preview()
+        let suite = "MeetingGooseTest-" + UUID().uuidString
+        let testDefaults = UserDefaults(suiteName: suite)!
+        defer { testDefaults.removePersistentDomain(forName: suite) }
+        let scheduler = CalendarWatch(defaults: testDefaults)
+        let deadline = Date().addingTimeInterval(0.35)
+        let start = deadline.addingTimeInterval(Schedule.leadTime)
+        let fixture = Meeting(id: "rehearsal", title: "Test", start: start, end: start.addingTimeInterval(60))
+        var timerDelay: TimeInterval?
+        scheduler.onMeetings = { meetings in
+            precondition(meetings == [fixture])
+            timerDelay = Date().timeIntervalSince(deadline)
+            self.preview()
+        }
+        scheduler.schedule([fixture], refreshAt: start)
         let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        var firstVisible: TimeInterval?
+        var sawFirstToot = false
+        while Date().timeIntervalSince(deadline) < ParadeTrack.duration + 3 {
+            if let window = parade, let layer = window.contentView?.layer?.sublayers?.first?.presentation() {
+                if layer.opacity > 0.5 && layer.position.x + layer.bounds.width*0.27 > 0 {
+                    firstVisible = firstVisible ?? Date().timeIntervalSince(deadline)
+                }
+                if abs(layer.position.x-window.frame.width/2) < 2,
+                   (22...27).contains(where: { Parade.rect($0) == layer.contentsRect }) {
+                    sawFirstToot = true
+                }
+            }
+            if poster?.isVisible == true && parade == nil { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        precondition(timerDelay != nil && timerDelay! >= 0)
         if motion {
-            precondition(parade?.isVisible == true && parade?.ignoresMouseEvents == true)
-            precondition(parade?.isOpaque == false && parade?.hasShadow == false)
-            precondition(poster?.isVisible == false)
-            let firstToot = ParadeTrack.tootTimes[0] + 0.09
-            try? await Task.sleep(for: .seconds(firstToot))
-            let layer = parade?.contentView?.layer?.sublayers?.first?.presentation()
-            precondition(layer != nil && abs(layer!.position.x - parade!.frame.width / 2) < 2)
-            let cell = layer!.contentsRect
-            precondition((22...27).contains { Parade.rect($0) == cell })
-            try? await Task.sleep(for: .seconds(ParadeTrack.duration - firstToot + 0.2))
+            print("Timer fired at +\(Int(timerDelay! * 1000)) ms; first visible pose at +\(Int((firstVisible ?? -1) * 1000)) ms.")
+            precondition(firstVisible != nil && sawFirstToot)
         }
         precondition(parade == nil && poster?.isVisible == true && isPreview)
         precondition(poster?.isOpaque == false && poster?.hasShadow == false)

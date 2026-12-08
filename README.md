@@ -2,20 +2,21 @@
 
 One minute before a meeting starts, a giant goose in a party hat marches onto your desktop, turns to face you, and plays two notes on its horn. Buttons appear to dismiss, snooze, or join the meeting.
 
+[Watch the 15-second demo](../../releases/latest/download/Meeting-Goose-Demo.mp4)
+
+## Install on your Mac
+
+[Download Meeting Goose for macOS](../../releases/latest/download/Meeting-Goose.dmg). The same download runs on Apple silicon and Intel Macs with macOS 14 or later.
+
+1. Open **Meeting-Goose.dmg** and drag **Meeting Goose** onto **Applications**.
+2. Open **Meeting Goose** from Applications.
+3. Choose **Connect calendar** and allow calendar access. To try the goose first, choose **Preview the honk**.
+
+This release is signed with an Apple Developer ID. Apple notarization is pending. If macOS blocks the first launch, follow [Apple’s first-open instructions](https://support.apple.com/en-us/102445). A managed work Mac may require approval from IT.
+
 ![The goose walks in, turns toward you, and raises its wings for a two-note fanfare](Artwork/goose-parade.gif)
 
-## Run it
-
-On macOS 14 or later with the Swift 6 compiler and Xcode command line tools installed, run these commands from the repository directory.
-
-```sh
-./build.sh
-mkdir -p ~/Applications
-rsync -a --delete ".build/Meeting Goose.app/" ~/Applications/"Meeting Goose.app/"
-open ~/Applications/"Meeting Goose.app"
-```
-
-Choose **Preview the honk** for a dress rehearsal. Choose **Connect calendar** and allow calendar access to turn on real alerts. Meeting Goose uses the calendars available in Apple's Calendar app, including Google and Exchange accounts synced there. You can close the setup window. The bird in the menu bar shows your next meeting and lets you preview or quit.
+Meeting Goose uses the calendars available in Apple's Calendar app, including Google and Exchange accounts synced there. You can close the setup window. The bird in the menu bar shows your next meeting and lets you preview or quit.
 
 Keep the app running for alerts. To start it when you sign in, add Meeting Goose to the login items in System Settings.
 
@@ -34,6 +35,10 @@ EventKit supplies the calendar data on your Mac. macOS calls its permission “F
 ## Sprite sheet
 
 The [transparent sprite sheet](Artwork/goose-parade.png) has 36 cells, each 840 × 620 pixels, in six columns and six rows. Read left to right, then top to bottom. Frames 0–11 form one walking cycle, 12–19 turn the goose toward the viewer, and 20–35 show the two horn blasts. The Swift build draws the poses and synthesizes both brass notes. Each planted foot stays in place as the body advances. The step count adapts to the display width.
+
+## Build from source
+
+With the Swift 6 compiler and Xcode command line tools installed, run `./build.sh` for a native build or `./build.sh --dmg` for a universal disk image. The latter writes `.build/distribution/Meeting-Goose.dmg`.
 
 ## Check the build
 

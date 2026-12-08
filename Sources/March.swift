@@ -35,7 +35,8 @@ struct ParadeTrack {
         width = min(stage.width * 1.10, stage.height * 1.35)
         let advance = width / Gait.drawingWidth * Gait.advance
         let stop = stage.width / 2
-        let count = Int(ceil((stop + width / 2) / advance))
+        // Leave the beak and part of the head visible on the very first pose.
+        let count = Int(floor((stop + width * 0.19) / advance))
         walkFrames = count
         // End at phase zero (both feet down), including on ultrawide displays.
         let first = (Gait.frames - count % Gait.frames) % Gait.frames
