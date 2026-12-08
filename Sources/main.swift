@@ -26,16 +26,17 @@ func writeArtwork(to directory: String) throws {
         }
     }
     let sheet = VStack(spacing: 0) {
-        ForEach(0..<Flight.rows, id: \.self) { row in
+        ForEach(0..<Parade.rows, id: \.self) { row in
             HStack(spacing: 0) {
-                ForEach(0..<Flight.columns, id: \.self) { column in
-                    Herald(phase: 2 * .pi * Double(row * Flight.columns + column) / Double(Flight.frames))
-                        .frame(width: Flight.cell.width, height: Flight.cell.height)
+                ForEach(0..<Parade.columns, id: \.self) { column in
+                    Herald(frame: row * Parade.columns + column)
+                        .frame(width: Parade.cell.width, height: Parade.cell.height)
                 }
             }
         }
     }
-    try png(sheet, at: output.appendingPathComponent("goose-flight.png"))
+    try writeHorn(to: output.appendingPathComponent("toot-toot.wav"))
+    try png(sheet, at: output.appendingPathComponent("goose-parade.png"))
 }
 
 let app = NSApplication.shared

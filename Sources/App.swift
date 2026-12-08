@@ -20,8 +20,9 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var queue: [Meeting] = []
     private var isPreview = false
     private var previousApp: NSRunningApplication?
+    private var hornEnabled: Bool { UserDefaults.standard.object(forKey: "hornEnabled") as? Bool ?? true }
     private var expiry: Timer?
-    private var flight: NSWindow?
+    private var parade: NSWindow?
     private var entrance: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -60,9 +61,15 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else { item(watch.connected ? "No meetings in the next 24 hours" : "Calendar access needed") }
         menu.addItem(.separator())
         item("Preview the honk", #selector(preview))
+        item("Play horn sounds", #selector(toggleHorn))
+        menu.items.last?.state = hornEnabled ? .on : .off
         item("Calendar connection…", #selector(showWelcome))
         menu.addItem(.separator())
         item("Quit Meeting Goose", #selector(quit), "q")
+    }
+
+    @objc private func toggleHorn() {
+        UserDefaults.standard.set(!hornEnabled, forKey: "hornEnabled")
     }
 
     @objc private func quit() { NSApp.terminate(nil) }
@@ -100,7 +107,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func present(animate: Bool = true, activate: Bool = true) {
         guard let meeting = queue.first,
               let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return }
-        endFlight()
+        endParade()
         let window: PosterWindow
         if let poster { window = poster }
         else {
@@ -127,23 +134,23 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.setFrame(CGRect(x: area.midX - width / 2, y: area.midY - 79, width: width, height: 158), display: true)
         expiry?.invalidate()
         if animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-           let flying = Flight.fly(on: screen) {
+           let performance = Parade.perform(on: screen, sound: hornEnabled) {
             window.orderOut(nil)
-            flight = flying
+            parade = performance
             entrance = Task { [weak self] in
-                do { try await Task.sleep(for: .seconds(Flight.duration)) } catch { return }
-                self?.flight?.orderOut(nil)
-                self?.flight = nil
+                do { try await Task.sleep(for: .seconds(Parade.duration)) } catch { return }
+                self?.parade?.orderOut(nil)
+                self?.parade = nil
                 self?.showButtons()
             }
         } else { showButtons(activate: activate) }
     }
 
-    private func endFlight() {
+    private func endParade() {
         entrance?.cancel()
         entrance = nil
-        flight?.orderOut(nil)
-        flight = nil
+        parade?.orderOut(nil)
+        parade = nil
     }
 
     private func showButtons(activate: Bool = true) {
@@ -177,7 +184,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func advance(activateNext: Bool = true) {
-        endFlight()
+        endParade()
         expiry?.invalidate()
         guard !queue.isEmpty else { return }
         queue.removeFirst()
@@ -196,12 +203,18 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         preview()
         let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         if motion {
-            precondition(flight?.isVisible == true && flight?.ignoresMouseEvents == true)
-            precondition(flight?.isOpaque == false && flight?.hasShadow == false)
+            precondition(parade?.isVisible == true && parade?.ignoresMouseEvents == true)
+            precondition(parade?.isOpaque == false && parade?.hasShadow == false)
             precondition(poster?.isVisible == false)
-            try? await Task.sleep(for: .seconds(Flight.duration + 0.2))
+            let firstToot = Parade.tootTimes[0] + 0.09
+            try? await Task.sleep(for: .seconds(firstToot))
+            let layer = parade?.contentView?.layer?.sublayers?.first?.presentation()
+            precondition(layer != nil && abs(layer!.position.x - parade!.frame.width / 2) < 2)
+            let cell = layer!.contentsRect
+            precondition((22...27).contains { Parade.rect($0) == cell })
+            try? await Task.sleep(for: .seconds(Parade.duration - firstToot + 0.2))
         }
-        precondition(flight == nil && poster?.isVisible == true && isPreview)
+        precondition(parade == nil && poster?.isVisible == true && isPreview)
         precondition(poster?.isOpaque == false && poster?.hasShadow == false)
         let now = Date()
         let room = URL(string: "https://meet.google.com/aaa-bbbb-ccc")!
@@ -217,8 +230,8 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         poster?.cancelOperation(nil)
         precondition(!join(room, open: { _ in false }) && queue == [events[0]])
         precondition(join(room, open: { $0 == room }))
-        precondition(queue.isEmpty && poster == nil && flight == nil)
-        print("Transparent entrance, meeting buttons, Google Meet handoff, snooze, simultaneous meetings and dismissal passed.")
+        precondition(queue.isEmpty && poster == nil && parade == nil)
+        print("Walk, front-facing toot, meeting buttons, Google Meet handoff, snooze, simultaneous meetings and dismissal passed.")
         NSApp.terminate(nil)
     }
 }
