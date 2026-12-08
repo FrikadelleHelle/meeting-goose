@@ -1,20 +1,15 @@
 # Meeting Goose
 
-One minute before a meeting starts, a giant goose in a party hat marches onto your desktop, turns to face you, and plays two notes on its horn. Buttons appear to dismiss, snooze, or join the meeting.
+A goose honks one minute before your meeting.
 
-[Watch the 15-second demo](../../releases/latest/download/Meeting-Goose-Demo.mp4)
+[Download for macOS 14+](../../releases/latest/download/Meeting-Goose.dmg) · [Watch the demo](../../releases/latest/download/Meeting-Goose-Demo.mp4)
 
-## Install on your Mac
+Drag Meeting Goose to Applications, open it, and choose **Connect calendar**. [First-open help](https://support.apple.com/en-us/102445)
 
-[Download Meeting Goose for macOS](../../releases/latest/download/Meeting-Goose.dmg). The same download runs on Apple silicon and Intel Macs with macOS 14 or later.
+![Meeting Goose in action](Artwork/goose-parade.gif)
 
-1. Open **Meeting-Goose.dmg** and drag **Meeting Goose** onto **Applications**.
-2. Open **Meeting Goose** from Applications.
-3. Choose **Connect calendar** and allow calendar access. To try the goose first, choose **Preview the honk**.
-
-This release is signed with an Apple Developer ID. Apple notarization is pending. If macOS blocks the first launch, follow [Apple’s first-open instructions](https://support.apple.com/en-us/102445). A managed work Mac may require approval from IT.
-
-![The goose walks in, turns toward you, and raises its wings for a two-note fanfare](Artwork/goose-parade.gif)
+<details>
+<summary>Usage and build instructions</summary>
 
 Meeting Goose uses the calendars available in Apple's Calendar app, including Google and Exchange accounts synced there. You can close the setup window. The bird in the menu bar shows your next meeting and lets you preview or quit.
 
@@ -49,3 +44,5 @@ xcrun swiftc Sources/Schedule.swift Sources/MeetLink.swift Sources/March.swift T
 .build/schedule-check
 ".build/Meeting Goose.app/Contents/MacOS/MeetingGoose" --smoke-test
 ```
+
+</details>
