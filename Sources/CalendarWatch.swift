@@ -1,0 +1,86 @@
+import AppKit
+import EventKit
+import SwiftUI
+
+@MainActor
+final class CalendarWatch: ObservableObject {
+    private let store = EKEventStore()
+    private var timer: Timer?
+    private var token: NSObjectProtocol?
+    private let defaults = UserDefaults.standard
+    private let historyKey = "recentOccurrences"
+    @Published private(set) var access = EKEventStore.authorizationStatus(for: .event)
+    @Published private(set) var next: Meeting?
+    @Published private var error: String?
+    var onMeetings: ([Meeting]) -> Void = { _ in }
+
+    var connected: Bool { access == .fullAccess }
+    var accessButton: String {
+        access == .notDetermined || access == .writeOnly ? "Connect calendar" : "Calendar settings"
+    }
+    var message: String {
+        if let error { return error }
+        if connected { return "The goose is on duty. Look for the bird in your menu bar." }
+        if access == .denied || access == .restricted {
+            return "Allow Meeting Goose in System Settings under Privacy & Security → Calendars."
+        }
+        return "Give the goose access to Apple Calendar and it will announce each meeting the moment it starts."
+    }
+
+    func start() {
+        token = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        refresh()
+    }
+
+    func connect() {
+        if access == .denied || access == .restricted {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
+                NSWorkspace.shared.open(url)
+            }
+        } else {
+            Task {
+                do {
+                    _ = try await store.requestFullAccessToEvents()
+                    error = nil
+                } catch { self.error = error.localizedDescription }
+                refresh()
+            }
+        }
+    }
+
+    func refresh() {
+        timer?.invalidate()
+        let current = EKEventStore.authorizationStatus(for: .event)
+        if current == .fullAccess && access != .fullAccess { store.reset() }
+        access = current
+        let now = Date()
+        var wake = now.addingTimeInterval(300)
+        if connected {
+            let from = now.addingTimeInterval(-Schedule.grace)
+            let predicate = store.predicateForEvents(withStart: from, end: now.addingTimeInterval(86400), calendars: nil)
+            let events = store.events(matching: predicate).compactMap { event -> Meeting? in
+                guard !event.isAllDay, event.status != .canceled, event.availability != .free,
+                      event.attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) != true,
+                      let start = event.startDate, let end = event.endDate else { return nil }
+                return Meeting(id: event.calendarItemIdentifier, title: event.title ?? "Calendar event", start: start, end: end)
+            }
+            var history = (defaults.dictionary(forKey: historyKey) as? [String: Double] ?? [:])
+                .filter { $0.value >= from.timeIntervalSince1970 }
+            let schedule = Schedule(events, now: now, delivered: history)
+            next = schedule.next
+            if !schedule.due.isEmpty {
+                for event in schedule.due { history[event.occurrenceKey] = event.start.timeIntervalSince1970 }
+            }
+            if !history.isEmpty || defaults.object(forKey: historyKey) != nil { defaults.set(history, forKey: historyKey) }
+            if let next { wake = min(wake, next.start) }
+            if !schedule.due.isEmpty { onMeetings(schedule.due) }
+        } else { next = nil }
+        let alarm = Timer(fire: wake, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        RunLoop.main.add(alarm, forMode: .common)
+        timer = alarm
+    }
+}
