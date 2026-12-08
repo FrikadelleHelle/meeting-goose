@@ -2,11 +2,11 @@
 
 A goose honks one minute before your meeting.
 
-[Download for macOS 14+](../../releases/latest/download/Meeting-Goose.dmg) · [Watch the demo](../../releases/latest/download/Meeting-Goose-Demo.mp4)
+[Download for macOS 14+](../../releases/latest/download/Meeting-Goose.dmg) · [Watch with sound](../../releases/latest/download/Meeting-Goose-Demo.mp4)
+
+![A goose marches in, toots twice, and reveals the Join Meet and Snooze buttons.](Artwork/demo.gif)
 
 Drag Meeting Goose to Applications, open it, and choose **Connect calendar**. [First-open help](https://support.apple.com/en-us/102445)
-
-![Meeting Goose in action](Artwork/goose-parade.gif)
 
 <details>
 <summary>Usage and build instructions</summary>
