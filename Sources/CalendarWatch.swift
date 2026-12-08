@@ -64,7 +64,9 @@ final class CalendarWatch: ObservableObject {
                 guard !event.isAllDay, event.status != .canceled, event.availability != .free,
                       event.attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) != true,
                       let start = event.startDate, let end = event.endDate else { return nil }
-                return Meeting(id: event.calendarItemIdentifier, title: event.title ?? "Calendar event", start: start, end: end)
+                return Meeting(id: event.calendarItemIdentifier, title: event.title ?? "Calendar event",
+                               start: start, end: end,
+                               meetURL: MeetLink.find(url: event.url, location: event.location, notes: event.notes))
             }
             var history = (defaults.dictionary(forKey: historyKey) as? [String: Double] ?? [:])
                 .filter { $0.value >= from.timeIntervalSince1970 }

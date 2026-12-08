@@ -23,3 +23,16 @@ precondition(Schedule(input, now: next.alertDate, delivered: history).due == [ne
 precondition(Schedule([event("invalid", 60, duration: 0)], now: now, delivered: [:]).due.isEmpty)
 precondition(Schedule([event("canceled", 0, duration: 0)], now: now, delivered: [:]).due.isEmpty)
 print("One-minute alert boundary, wake grace, duplicate suppression, conflicts and recurrence passed.")
+
+let room = URL(string: "https://meet.google.com/aaa-bbbb-ccc?authuser=1")!
+let other = URL(string: "https://meet.google.com/ddd-eeee-fff")!
+let agenda = URL(string: "https://example.invalid/agenda")!
+precondition(MeetLink.find(url: room, location: other.absoluteString, notes: nil) == room)
+precondition(MeetLink.find(url: agenda, location: "Video: \(room)", notes: other.absoluteString) == room)
+precondition(MeetLink.find(url: nil, location: "Room 1", notes: "Agenda: \(agenda)\nJoin (\(room)).") == room)
+precondition(MeetLink.find(url: nil, location: nil, notes: "<a href=\"\(room)\">Join call</a>") == room)
+for text in ["https://example.invalid", "https://meet.google.com/", "https://meet.google.com.example.invalid/aaa-bbbb-ccc",
+             "https://example.invalid/?redirect=\(room)", "https://meet.google.com/aaa-bbbb-ccc/extra"] {
+    precondition(MeetLink.find(url: nil, location: nil, notes: text) == nil)
+}
+print("Meet room detection, field precedence, HTML invitations, and unrelated links passed.")

@@ -6,11 +6,12 @@ struct Meeting: Equatable {
     let title: String
     let start: Date
     let end: Date
+    var meetURL: URL? = nil
 
     static var preview: Meeting {
         let start = Date().addingTimeInterval(Schedule.leadTime)
         return Meeting(id: "demo", title: "Emergency meeting of the pond council",
-                       start: start, end: start.addingTimeInterval(1800))
+                       start: start, end: start.addingTimeInterval(1800), meetURL: URL(string: "https://meet.google.com/"))
     }
 
     var alertDate: Date { start.addingTimeInterval(-Schedule.leadTime) }

@@ -28,6 +28,8 @@ struct MeetingButtons: View {
     let remaining: Int
     let dismiss: () -> Void
     let snooze: () -> Void
+    let join: (URL) -> Bool
+    @State private var openFailed = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -45,6 +47,19 @@ struct MeetingButtons: View {
             }
             .buttonStyle(FlightButton(color: Ink.yellow))
             .keyboardShortcut(.defaultAction)
+            if let url = meeting.meetURL {
+                Button {
+                    openFailed = !join(url)
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: "video.fill").font(.system(size: 25, weight: .bold))
+                        Text(openFailed ? "Try again" : "Join Meet").font(.custom("Georgia-BoldItalic", fixedSize: 25))
+                        Text(openFailed ? "Couldn’t open link" : (preview ? "Meet homepage" : "Google Meet")).font(.system(size: 15, weight: .bold, design: .rounded))
+                    }.frame(width: 156).frame(maxHeight: .infinity)
+                }
+                .buttonStyle(FlightButton(color: Ink.cream))
+                .help(url.absoluteString)
+            }
             Button(action: snooze) {
                 VStack(spacing: 5) {
                     Image(systemName: "clock.arrow.circlepath").font(.system(size: 25, weight: .bold))

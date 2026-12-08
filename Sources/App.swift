@@ -97,7 +97,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         present(animate: shouldFly)
     }
 
-    private func present(animate: Bool = true) {
+    private func present(animate: Bool = true, activate: Bool = true) {
         guard let meeting = queue.first,
               let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return }
         endFlight()
@@ -118,11 +118,12 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let buttons = MeetingButtons(meeting: meeting, preview: isPreview, remaining: queue.count - 1,
                                      dismiss: { [weak self] in self?.advance() },
-                                     snooze: { [weak self] in self?.snooze() })
+                                     snooze: { [weak self] in self?.snooze() },
+                                     join: { [weak self] url in self?.join(url) ?? false })
         let host = NSHostingView(rootView: buttons)
         window.contentView = host
         let area = screen.visibleFrame
-        let width = min(area.width - 16, 740)
+        let width = min(area.width - 16, meeting.meetURL == nil ? 740 : 910)
         window.setFrame(CGRect(x: area.midX - width / 2, y: area.midY - 79, width: width, height: 158), display: true)
         expiry?.invalidate()
         if animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
@@ -135,7 +136,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.flight = nil
                 self?.showButtons()
             }
-        } else { showButtons() }
+        } else { showButtons(activate: activate) }
     }
 
     private func endFlight() {
@@ -145,9 +146,11 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         flight = nil
     }
 
-    private func showButtons() {
-        NSApp.activate(ignoringOtherApps: true)
-        poster?.makeKeyAndOrderFront(nil)
+    private func showButtons(activate: Bool = true) {
+        if activate {
+            NSApp.activate(ignoringOtherApps: true)
+            poster?.makeKeyAndOrderFront(nil)
+        } else { poster?.orderFrontRegardless() }
         let timeout = Timer(timeInterval: 60, repeats: false) { [weak self] _ in
             Task { @MainActor in self?.advance() }
         }
@@ -166,12 +169,19 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func advance() {
+    private func join(_ url: URL, open: (URL) -> Bool = NSWorkspace.shared.open) -> Bool {
+        guard queue.first?.meetURL == url, open(url) else { return false }
+        previousApp = nil
+        advance(activateNext: false)
+        return true
+    }
+
+    private func advance(activateNext: Bool = true) {
         endFlight()
         expiry?.invalidate()
         guard !queue.isEmpty else { return }
         queue.removeFirst()
-        if !queue.isEmpty { present(animate: false); return }
+        if !queue.isEmpty { present(animate: false, activate: activateNext); return }
         poster?.orderOut(nil)
         poster = nil
         isPreview = false
@@ -194,8 +204,9 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         precondition(flight == nil && poster?.isVisible == true && isPreview)
         precondition(poster?.isOpaque == false && poster?.hasShadow == false)
         let now = Date()
+        let room = URL(string: "https://meet.google.com/aaa-bbbb-ccc")!
         let events = ["First", "Second"].map {
-            Meeting(id: $0, title: $0, start: now, end: now.addingTimeInterval(60))
+            Meeting(id: $0, title: $0, start: now, end: now.addingTimeInterval(60), meetURL: $0 == "First" ? room : nil)
         }
         deliver(Schedule(events, now: now, delivered: [:]).due)
         precondition(queue == events && !isPreview)
@@ -204,9 +215,10 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         try? await Task.sleep(for: .seconds(0.25))
         precondition(queue == [events[1], events[0]])
         poster?.cancelOperation(nil)
-        poster?.cancelOperation(nil)
+        precondition(!join(room, open: { _ in false }) && queue == [events[0]])
+        precondition(join(room, open: { $0 == room }))
         precondition(queue.isEmpty && poster == nil && flight == nil)
-        print("Transparent entrance, two-button handoff, snooze, simultaneous meetings and dismissal passed.")
+        print("Transparent entrance, meeting buttons, Google Meet handoff, snooze, simultaneous meetings and dismissal passed.")
         NSApp.terminate(nil)
     }
 }
