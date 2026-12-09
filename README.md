@@ -42,6 +42,8 @@ After building, run these checks from the repository directory. The window check
 ```sh
 xcrun swiftc Sources/Schedule.swift Sources/MeetLink.swift Sources/March.swift Tests/main.swift -o .build/schedule-check
 .build/schedule-check
+xcrun swiftc Sources/Parade.swift Sources/March.swift Tests/ParadeFrames.swift -o .build/pose-check
+.build/pose-check
 ".build/Meeting Goose.app/Contents/MacOS/MeetingGoose" --smoke-test
 ```
 

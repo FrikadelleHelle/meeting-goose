@@ -222,8 +222,11 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if layer.opacity > 0.5 && layer.position.x + layer.bounds.width*0.27 > 0 {
                     firstVisible = firstVisible ?? Date().timeIntervalSince(deadline)
                 }
+                let rect = layer.contentsRect
+                let column = Int((rect.minX * CGFloat(Parade.columns)).rounded())
+                let row = Parade.rows - 1 - Int((rect.minY * CGFloat(Parade.rows)).rounded())
                 if abs(layer.position.x-window.frame.width/2) < 2,
-                   (22...27).contains(where: { Parade.rect($0) == layer.contentsRect }) {
+                   (22...27).contains(row * Parade.columns + column) {
                     sawFirstToot = true
                 }
             }

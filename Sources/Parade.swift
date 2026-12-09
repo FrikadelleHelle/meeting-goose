@@ -20,8 +20,9 @@ enum Parade {
     }()
 
     static func rect(_ frame: Int) -> CGRect {
+        // The PNG is indexed from the top; this macOS layer samples from the bottom.
         CGRect(x: CGFloat(frame % columns) / CGFloat(columns),
-               y: CGFloat(frame / columns) / CGFloat(rows),
+               y: CGFloat(rows - 1 - frame / columns) / CGFloat(rows),
                width: 1 / CGFloat(columns), height: 1 / CGFloat(rows))
     }
 
