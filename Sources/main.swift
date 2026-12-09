@@ -3,6 +3,7 @@ import SwiftUI
 
 @MainActor
 func writeArtwork(to directory: String) throws {
+    guard Parade.spriteSheet != nil else { throw CocoaError(.fileReadCorruptFile) }
     let output = URL(fileURLWithPath: directory, isDirectory: true)
     func png<V: View>(_ view: V, at url: URL, scale: CGFloat = 1) throws {
         let renderer = ImageRenderer(content: view)

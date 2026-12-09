@@ -13,6 +13,12 @@ final class ParadeWindow: NSWindow {
 enum Parade {
     static let columns = 6, rows = 6
     static let cell = CGSize(width: 420, height: 310)
+    static let spriteSheet: CGImage? = {
+        guard let url = Bundle.main.url(forResource: "goose-parade", withExtension: "png"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }()
+
     static func rect(_ frame: Int) -> CGRect {
         CGRect(x: CGFloat(frame % columns) / CGFloat(columns),
                y: CGFloat(frame / columns) / CGFloat(rows),
@@ -21,9 +27,7 @@ enum Parade {
 
     @MainActor
     static func perform(on screen: NSScreen, sound: Bool) -> ParadeWindow? {
-        guard let url = Bundle.main.url(forResource: "goose-parade", withExtension: "png"),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        guard let image = spriteSheet else { return nil }
 
         let window = ParadeWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.backgroundColor = .clear

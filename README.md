@@ -2,7 +2,7 @@
 
 A goose honks one minute before your meeting.
 
-[Download v1.3.2 for macOS 14+](../../releases/latest/download/Meeting-Goose.dmg) · [Voxel preview with sound](Artwork/demo.mp4)
+[Download for macOS 14+](../../releases/latest/download/Meeting-Goose.dmg) · [Voxel preview with sound](Artwork/demo.mp4)
 
 ![A goose marches in, toots twice, and reveals the Join Meet and Snooze buttons.](Artwork/demo.gif)
 

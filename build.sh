@@ -27,8 +27,9 @@ else
     compile "$(uname -m)" "$exe"
 fi
 
+cp Artwork/goose-parade.png "$app/Contents/Resources/"
 "$exe" --artwork "$out"
-cp Artwork/goose-parade.png "$out/toot-toot.wav" "$app/Contents/Resources/"
+cp "$out/toot-toot.wav" "$app/Contents/Resources/"
 iconutil -c icns "$out/Goose.iconset" -o "$app/Contents/Resources/Goose.icns"
 rm -f "$app/Contents/Resources/goose-flight.png"
 if [[ ${1:-} == --dmg && -n ${GOOSE_SIGNING_IDENTITY:-} ]]; then
