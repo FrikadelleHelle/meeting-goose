@@ -25,18 +25,7 @@ func writeArtwork(to directory: String) throws {
             try png(icon, at: folder.appendingPathComponent(name), scale: CGFloat(side * factor) / 512)
         }
     }
-    let sheet = VStack(spacing: 0) {
-        ForEach(0..<Parade.rows, id: \.self) { row in
-            HStack(spacing: 0) {
-                ForEach(0..<Parade.columns, id: \.self) { column in
-                    Herald(frame: row * Parade.columns + column)
-                        .frame(width: Parade.cell.width, height: Parade.cell.height)
-                }
-            }
-        }
-    }
     try writeHorn(to: output.appendingPathComponent("toot-toot.wav"))
-    try png(sheet, at: output.appendingPathComponent("goose-parade.png"))
 }
 
 let app = NSApplication.shared

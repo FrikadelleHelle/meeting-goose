@@ -2,7 +2,7 @@
 
 A goose honks one minute before your meeting.
 
-[Download for macOS 14+](../../releases/latest/download/Meeting-Goose.dmg) · [Watch with sound](../../releases/latest/download/Meeting-Goose-Demo.mp4)
+[Download v1.3.2 for macOS 14+](../../releases/latest/download/Meeting-Goose.dmg) · [Voxel preview with sound](Artwork/demo.mp4)
 
 ![A goose marches in, toots twice, and reveals the Join Meet and Snooze buttons.](Artwork/demo.gif)
 
@@ -29,7 +29,7 @@ EventKit supplies the calendar data on your Mac. macOS calls its permission “F
 
 ## Sprite sheet
 
-The [transparent sprite sheet](Artwork/goose-parade.png) has 36 cells, each 840 × 620 pixels, in six columns and six rows. Read left to right, then top to bottom. Frames 0–11 form one walking cycle, 12–19 turn the goose toward the viewer, and 20–35 show the two horn blasts. The Swift build draws the poses and synthesizes both brass notes. Each planted foot stays in place as the body advances. The step count adapts to the display width.
+The [voxel rig](Artwork/voxel-goose-rig/rig.json) has seven hinged parts. The app plays a [36-frame sprite sheet](Artwork/goose-parade.png) baked from the rig. Each cell is 420 × 310 pixels.
 
 ## Build from source
 

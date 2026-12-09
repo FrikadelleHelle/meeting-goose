@@ -12,7 +12,7 @@ final class ParadeWindow: NSWindow {
 
 enum Parade {
     static let columns = 6, rows = 6
-    static let cell = CGSize(width: 840, height: 620)
+    static let cell = CGSize(width: 420, height: 310)
     static func rect(_ frame: Int) -> CGRect {
         CGRect(x: CGFloat(frame % columns) / CGFloat(columns),
                y: CGFloat(frame / columns) / CGFloat(rows),
@@ -46,7 +46,8 @@ enum Parade {
         goose.bounds.size = CGSize(width: width, height: width * cell.height / cell.width)
         goose.contents = image
         goose.contentsRect = rect(track.poses.last!)
-        goose.magnificationFilter = .linear
+        goose.magnificationFilter = .nearest
+        goose.minificationFilter = .nearest
         let travel = CAKeyframeAnimation(keyPath: "position.x")
         let ticks = track.times.map { NSNumber(value: $0/duration) }
         travel.values = track.centers.map { NSNumber(value: $0) }
