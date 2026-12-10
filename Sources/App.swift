@@ -47,7 +47,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if poster == nil { showWelcome() }
-        return true
+        return false
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -81,8 +81,11 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.title = "Meeting Goose"
             window.isReleasedWhenClosed = false
-            window.center()
             welcome = window
+        }
+        if let window = welcome, let area = MeetingDisplay.largest?.visibleFrame {
+            window.setFrameOrigin(CGPoint(x: area.midX - window.frame.width / 2,
+                                          y: area.midY - window.frame.height / 2))
         }
         NSApp.activate(ignoringOtherApps: true)
         welcome?.makeKeyAndOrderFront(nil)
@@ -106,7 +109,8 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func present(animate: Bool = true, activate: Bool = true) {
         guard let meeting = queue.first,
-              let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return }
+              let screen = MeetingDisplay.largest else { return }
+        welcome?.orderOut(nil)
         endParade()
         let window: PosterWindow
         if let poster { window = poster }
@@ -208,10 +212,20 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let start = deadline.addingTimeInterval(Schedule.leadTime)
         let fixture = Meeting(id: "rehearsal", title: "Test", start: start, end: start.addingTimeInterval(60))
         var timerDelay: TimeInterval?
+        showWelcome()
+        guard let display = MeetingDisplay.largest else { preconditionFailure("Test requires a display") }
+        precondition(welcome?.isVisible == true && welcome?.screen == display)
         scheduler.onMeetings = { meetings in
             precondition(meetings == [fixture])
             timerDelay = Date().timeIntervalSince(deadline)
-            self.preview()
+            self.deliver(meetings)
+            if let parade = self.parade {
+                precondition(parade.screen == display)
+                precondition(parade.frame == display.frame, "Parade did not cover the largest display")
+            }
+            precondition(self.welcome?.isVisible == false, "Scheduled alert left the setup window visible")
+            let useDefaultReopen = self.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
+            precondition(!useDefaultReopen && self.welcome?.isVisible == false)
         }
         scheduler.schedule([fixture], refreshAt: start)
         let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -238,8 +252,16 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             print("Timer fired at +\(Int(timerDelay! * 1000)) ms; first visible pose at +\(Int((firstVisible ?? -1) * 1000)) ms.")
             precondition(firstVisible != nil && sawFirstToot)
         }
-        precondition(parade == nil && poster?.isVisible == true && isPreview)
+        precondition(parade == nil && poster?.isVisible == true && queue == [fixture])
+        precondition(poster?.screen == display, "Meeting buttons opened on the wrong screen")
+        precondition(welcome?.isVisible == false, "Showing the alert buttons reopened setup")
         precondition(poster?.isOpaque == false && poster?.hasShadow == false)
+        advance()
+        precondition(welcome?.isVisible == false, "Dismissing the alert reopened setup")
+        _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
+        precondition(welcome?.isVisible == true)
+        preview()
+        precondition(isPreview && welcome?.isVisible == false)
         let now = Date()
         let room = URL(string: "https://meet.google.com/aaa-bbbb-ccc")!
         let events = ["First", "Second"].map {
@@ -255,7 +277,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         precondition(!join(room, open: { _ in false }) && queue == [events[0]])
         precondition(join(room, open: { $0 == room }))
         precondition(queue.isEmpty && poster == nil && parade == nil)
-        print("Walk, front-facing toot, meeting buttons, Google Meet handoff, snooze, simultaneous meetings and dismissal passed.")
+        print("Alert and buttons appeared on the largest of \(NSScreen.screens.count) displays. Setup stayed hidden through dismissal and reopened on request.")
         NSApp.terminate(nil)
     }
 }

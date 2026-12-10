@@ -57,3 +57,14 @@ for stage in [CGSize(width: 580, height: 300), CGSize(width: 1280, height: 800),
     }
 }
 print("Both planted feet hold still through each stride across four display shapes.")
+
+
+let laptop = (panel: CGSize(width: 302, height: 196), desktop: CGSize(width: 1800, height: 1169))
+let largePanel = (panel: CGSize(width: 800, height: 330), desktop: CGSize(width: 1440, height: 900))
+precondition(MeetingDisplay.largestIndex(in: [laptop, largePanel]) == 1)
+precondition(MeetingDisplay.largestIndex(in: [largePanel, laptop]) == 0)
+precondition(MeetingDisplay.largestIndex(in: [laptop, laptop]) == 0)
+precondition(MeetingDisplay.largestIndex(in: [laptop, (.zero, CGSize(width: 3440, height: 1440))]) == 1)
+precondition(MeetingDisplay.largestIndex(in: [laptop]) == 0)
+precondition(MeetingDisplay.largestIndex(in: []) == nil)
+print("Display selection passed for scaled, tied, unknown-size, single, and disconnected displays.")

@@ -17,7 +17,7 @@ Keep the app running for alerts. To start it when you sign in, add Meeting Goose
 
 ## When it honks
 
-- The goose enters from the left on the display under your pointer. You can click through the goose during its four-second performance. It fades after the second toot and the meeting buttons appear.
+- The goose enters from the left on your largest connected display. You can click through the goose during its four-second performance. It fades after the second toot and the meeting buttons appear.
 - The yellow button shows the meeting title and start time. Click it, press Return, or press Escape to dismiss. The pink button snoozes the alert for one minute while the event is in progress. The buttons clear after a minute if left alone.
 - **Join Meet** opens the event’s Google Meet room in your default browser. It appears when the event URL, location, or notes contain a Meet room link. In the dress rehearsal, it opens the Google Meet homepage.
 - Simultaneous events are queued. Dismissing one shows the next.
@@ -40,7 +40,7 @@ With the Swift 6 compiler and Xcode command line tools installed, run `./build.s
 After building, run these checks from the repository directory. The window check plays the goose’s entrance, shows the buttons, and exercises snooze and dismissal with fictional meetings. Neither check needs calendar permission.
 
 ```sh
-xcrun swiftc Sources/Schedule.swift Sources/MeetLink.swift Sources/March.swift Tests/main.swift -o .build/schedule-check
+xcrun swiftc Sources/Schedule.swift Sources/MeetLink.swift Sources/March.swift Sources/MeetingDisplay.swift Tests/main.swift -o .build/schedule-check
 .build/schedule-check
 xcrun swiftc Sources/Parade.swift Sources/March.swift Tests/ParadeFrames.swift -o .build/pose-check
 .build/pose-check
