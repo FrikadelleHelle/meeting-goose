@@ -39,6 +39,14 @@ struct MeetingButtons: View {
                     Text(meeting.title)
                         .font(.custom("Georgia-BoldItalic", fixedSize: 32))
                         .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.65)
+                    if let room = meeting.room {
+                        Label(room, systemImage: "mappin.and.ellipse")
+                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .help(room)
+                    }
                     Text(remaining > 0 ? "Next meeting (\(remaining))  →" : "Got it, goose  ↵")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
                 }

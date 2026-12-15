@@ -66,9 +66,15 @@ final class CalendarWatch: ObservableObject {
                 guard !event.isAllDay, event.status != .canceled, event.availability != .free,
                       event.attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) != true,
                       let start = event.startDate, let end = event.endDate else { return nil }
+                let bookings = (event.attendees ?? []).compactMap { attendee -> String? in
+                    guard attendee.participantType == .room, attendee.participantStatus != .declined else { return nil }
+                    return attendee.name
+                }
                 return Meeting(id: event.calendarItemIdentifier, title: event.title ?? "Calendar event",
                                start: start, end: end,
-                               meetURL: MeetLink.find(url: event.url, location: event.location, notes: event.notes))
+                               meetURL: MeetLink.find(url: event.url, location: event.location, notes: event.notes),
+                               room: MeetLink.roomName(bookings: bookings, location: event.location,
+                                                       structuredTitle: event.structuredLocation?.title))
             }
         }
         schedule(events, refreshAt: now.addingTimeInterval(300))

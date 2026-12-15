@@ -37,6 +37,14 @@ for text in ["https://example.invalid", "https://meet.google.com/", "https://mee
 }
 print("Meet room detection, field precedence, HTML invitations, and unrelated links passed.")
 
+precondition(MeetLink.roomName(bookings: ["  The Nest  "], location: "Office", structuredTitle: nil) == "The Nest")
+precondition(MeetLink.roomName(bookings: [], location: "  Room 1 · \(room)", structuredTitle: nil) == "Room 1")
+precondition(MeetLink.roomName(bookings: [], location: room.absoluteString, structuredTitle: nil) == nil)
+precondition(MeetLink.roomName(bookings: [], location: "Google Meet · \(room)", structuredTitle: nil) == nil)
+precondition(MeetLink.roomName(bookings: [], location: " ", structuredTitle: "The Pier") == "The Pier")
+precondition(MeetLink.roomName(bookings: [], location: nil, structuredTitle: nil) == nil)
+print("Room bookings, hybrid locations, structured locations, and remote-only meetings passed.")
+
 for stage in [CGSize(width: 580, height: 300), CGSize(width: 1280, height: 800),
               CGSize(width: 3440, height: 1440), CGSize(width: 900, height: 1200)] {
     let track = ParadeTrack(stage: stage)

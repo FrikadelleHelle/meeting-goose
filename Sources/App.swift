@@ -135,7 +135,9 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.contentView = host
         let area = screen.visibleFrame
         let width = min(area.width - 16, meeting.meetURL == nil ? 740 : 910)
-        window.setFrame(CGRect(x: area.midX - width / 2, y: area.midY - 79, width: width, height: 158), display: true)
+        let height: CGFloat = meeting.room == nil ? 158 : 208
+        window.setFrame(CGRect(x: area.midX - width / 2, y: area.midY - height / 2,
+                               width: width, height: height), display: true)
         expiry?.invalidate()
         if animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
            let performance = Parade.perform(on: screen, sound: hornEnabled) {
@@ -210,7 +212,7 @@ final class GooseApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let scheduler = CalendarWatch(defaults: testDefaults)
         let deadline = Date().addingTimeInterval(0.35)
         let start = deadline.addingTimeInterval(Schedule.leadTime)
-        let fixture = Meeting(id: "rehearsal", title: "Test", start: start, end: start.addingTimeInterval(60))
+        let fixture = Meeting(id: "rehearsal", title: "Test", start: start, end: start.addingTimeInterval(60), room: "The Lily Pad")
         var timerDelay: TimeInterval?
         showWelcome()
         guard let display = MeetingDisplay.largest else { preconditionFailure("Test requires a display") }
